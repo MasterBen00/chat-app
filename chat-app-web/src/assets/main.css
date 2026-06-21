@@ -1,0 +1,168 @@
+@import 'tailwindcss';
+
+/* Dark mode via a class on <html>, toggled by VueUse useDark(). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ---------------------------------------------------------------------------
+   "Ember on Ink" — warm paper light mode / deep ink dark mode, ember accent.
+   Semantic tokens are CSS vars; @theme inline maps them to Tailwind utilities
+   (bg-surface, text-ink, etc.) that resolve at the use-site so .dark overrides win.
+--------------------------------------------------------------------------- */
+@theme inline {
+  --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Hanken Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-contrast: var(--accent-contrast);
+  --color-bubble-own: var(--bubble-own);
+  --color-bubble-other: var(--bubble-other);
+  --color-online: var(--online);
+  --color-danger: var(--danger);
+
+  --radius-bubble: 1.15rem;
+}
+
+:root {
+  --bg: #f4f1ec;
+  --surface: #ffffff;
+  --surface-2: #fbf9f5;
+  --border: #e6e0d6;
+  --text: #20242b;
+  --muted: #6b7280;
+  --faint: #9ca3af;
+  --accent: #e64a2e;
+  --accent-strong: #c73a22;
+  --accent-contrast: #fff7f4;
+  --bubble-own: #e64a2e;
+  --bubble-other: #ffffff;
+  --online: #1fae62;
+  --danger: #dc2626;
+
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0d0f13;
+  --surface: #161a20;
+  --surface-2: #1c212a;
+  --border: #2a303b;
+  --text: #e7e9ec;
+  --muted: #98a1b0;
+  --faint: #6b7480;
+  --accent: #ff6b4a;
+  --accent-strong: #ff8366;
+  --accent-contrast: #1a0e0a;
+  --bubble-own: #ff6b4a;
+  --bubble-other: #1c212a;
+  --online: #34d399;
+  --danger: #f87171;
+
+  color-scheme: dark;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-accent) 35%, transparent);
+}
+
+/* Quiet, themed scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-border) transparent;
+}
+*::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--color-faint);
+}
+
+/* ----------------------------- Motion ----------------------------------- */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes pop-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.96) translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+@keyframes ping-soft {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--color-online) 60%, transparent);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 6px transparent;
+  }
+}
+@keyframes typing-bounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-4px);
+    opacity: 1;
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-pop-in {
+  animation: pop-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .animate-pop-in {
+    animation: none;
+  }
+}
+
+/* ----------------------------- Primitives -------------------------------- */
+.online-dot {
+  animation: ping-soft 2.4s ease-out infinite;
+}

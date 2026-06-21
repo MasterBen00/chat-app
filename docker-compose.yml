@@ -1,0 +1,79 @@
+# Full local stack: PostgreSQL + Redis + Spring Boot backend + nginx-served Vue SPA.
+#   docker compose up --build
+# Web UI:  http://localhost:8081     API: http://localhost:8080/api/v1
+
+name: chat-app
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-chatapp}
+      POSTGRES_USER: ${DB_USERNAME:-chatapp}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-chatapp}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${DB_USERNAME:-chatapp} -d ${DB_NAME:-chatapp}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks: [chat]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks: [chat]
+
+  backend:
+    build: ./chat-app-backend
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-chatapp}
+      DB_USERNAME: ${DB_USERNAME:-chatapp}
+      DB_PASSWORD: ${DB_PASSWORD:-chatapp}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      # Redis pub/sub WS relay — required once you scale `backend` to >1 replica.
+      WS_RELAY: ${WS_RELAY:-redis}
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ${LOG_FORMAT:-ecs}   # structured JSON logs in containers
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-this-is-a-dev-only-secret-key-0123456789}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8081,http://localhost:5173}
+      STORAGE_PATH: /data/uploads
+    volumes:
+      - uploads:/data/uploads
+    ports:
+      - '8080:8080'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [chat]
+
+  web:
+    build: ./chat-app-web
+    restart: unless-stopped
+    ports:
+      - '8081:80'
+    depends_on:
+      - backend
+    networks: [chat]
+
+volumes:
+  pgdata:
+  redisdata:
+  uploads:
+
+networks:
+  chat:
+    driver: bridge
