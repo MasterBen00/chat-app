@@ -1,0 +1,112 @@
+spring:
+  application:
+    name: chat-app-backend
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/chatapp}
+    username: ${DB_USERNAME:chatapp}
+    password: ${DB_PASSWORD:chatapp}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:20}
+      pool-name: chat-hikari
+
+  jpa:
+    hibernate:
+      ddl-auto: validate          # Flyway owns the schema; Hibernate only validates
+    open-in-view: false           # avoid lazy-loading in the view layer
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+      repositories:
+        enabled: false   # we use Redis for templates/pub-sub only, not Spring Data repos
+
+  servlet:
+    multipart:
+      max-file-size: ${MAX_FILE_SIZE:25MB}
+      max-request-size: ${MAX_REQUEST_SIZE:30MB}
+
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+app:
+  ws:
+    # local = single-instance broker; redis = Redis pub/sub relay for horizontal scale-out.
+    relay: ${WS_RELAY:local}
+  jwt:
+    # Override in every real environment. Must be >= 32 bytes for HS256.
+    secret: ${JWT_SECRET:change-me-in-production-this-is-a-dev-only-secret-key-0123456789}
+    issuer: chat-app
+    access-token-ttl: ${JWT_ACCESS_TTL:PT15M}      # ISO-8601 duration (15 minutes)
+    refresh-token-ttl: ${JWT_REFRESH_TTL:P7D}       # 7 days
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:4173}
+  web:
+    base-url: ${WEB_BASE_URL:http://localhost:5173}
+  email:
+    provider: ${EMAIL_PROVIDER:log}                  # log | smtp
+  storage:
+    backend: ${STORAGE_BACKEND:local}               # local | s3
+    local:
+      base-path: ${STORAGE_PATH:./data/uploads}
+      public-base-url: ${STORAGE_PUBLIC_URL:/api/v1/files}
+    s3:                                              # used when backend=s3 (AWS or MinIO)
+      bucket: ${S3_BUCKET:}
+      region: ${S3_REGION:us-east-1}
+      endpoint: ${S3_ENDPOINT:}                      # blank for AWS; set for MinIO
+      access-key: ${S3_ACCESS_KEY:}
+      secret-key: ${S3_SECRET_KEY:}
+      public-base-url: ${S3_PUBLIC_URL:}
+  push:
+    provider: ${PUSH_PROVIDER:log}                  # log | firebase
+  webrtc:
+    ice-servers:
+      - urls:
+          - stun:stun.l.google.com:19302
+      # Add a TURN server for production (NAT traversal when STUN is insufficient):
+      # - urls: [ "turn:turn.example.com:3478" ]
+      #   username: ${TURN_USER:}
+      #   credential: ${TURN_CRED:}
+  rate-limit:
+    auth-requests-per-minute: 10
+    message-requests-per-10s: 20
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus, metrics
+  endpoint:
+    health:
+      show-details: when-authorized
+  metrics:
+    tags:
+      application: ${spring.application.name}
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+logging:
+  # For JSON structured logs set the env var LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs
+  # (compose does this). Unset = human-readable console logs.
+  level:
+    org.springframework.security: INFO
+    com.developer.chatappbackend: ${LOG_LEVEL:DEBUG}
